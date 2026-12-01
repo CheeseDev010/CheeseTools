@@ -1,4 +1,6 @@
-﻿using HarmonyLib;
+﻿using CheeseTools.src.Utils;
+using HarmonyLib;
+using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using UnityEngine;
@@ -8,30 +10,37 @@ using UnityEngine.InputSystem.Controls;
 using UnityEngine.Rendering;
 
 namespace CheeseTools.src {
-    public static class SettingsUI {
+    public static class SettingsGUI {
+        private class PopupSelectorData {
+            public const float VisibleOptions = 8;
+            public string id;
+            public string[] options;
+            public Rect windowRect;
+            public float optionHeight;
+            public Vector2 scrollView;
+            public int createdFrameCount;
+            public int selectedIndex = -1;
+        }
+
         public static bool showWindow;
         public static bool mouseOverWindow;
         public static int selectedTab;
 
-        private const float UIScale = 1.5f;
+        public const int FontSize = 16;
+        private const float UIScale = 1.4f;
         private const float WindowRatio = 4f / 3f;
-        private const int FontSize = 16;
 
+        // TODO: Add tab enums
         private static string[] tabNames = {"General", "Keybinds", "Practice States", "Custom Practice States", "Info"};
+        private static string[] dreamCampfireNames = {"River Lowlands", "Cinder Isles", "Hidden Gorge", "Reservoir", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9"};
 
         private static Rect windowRect;
         private static float scale;
         private static bool wasPaused;
-
-        private static GUISkin skin;
-        private static Texture2D windowTexture = Solid(new Color(0.06f, 0.06f, 0.06f, 0.94f));
-        private static Texture2D frameTexture = Solid(new Color(0.22f, 0.18f,0.18f, 1f));
-        private static Texture2D accentTexture = Solid(new Color(0.98f, 0.59f, 0.26f, 0.40f));
-        private static Texture2D accentHoverTexture = Solid(new Color(0.98f, 0.59f, 0.26f, 1.00f));
-        private static Texture2D accentActiveTexture = Solid(new Color(0.98f, 0.53f, 0.06f, 1.00f));
+        private static PopupSelectorData popupSelectorData;
 
         public static void Update() {
-            if (Keyboard.current[Key.Backquote].wasPressedThisFrame) {
+            if (KeyInput.WasPressedThisFrame(Key.Backquote)) {
                 showWindow = !showWindow;
                 Locator.GetMenuAudioController().PlayChangeTab();
                 Cursor.lockState = CursorLockMode.None;
@@ -49,14 +58,18 @@ namespace CheeseTools.src {
                     }
                 }
             }
+
+            if (popupSelectorData != null && popupSelectorData.createdFrameCount != Time.frameCount && (Mouse.current.leftButton.wasReleasedThisFrame || !showWindow)) {
+                CheeseTools.instance.ModHelper.Events.Unity.FireOnNextUpdate(() => popupSelectorData = null);
+            }
         }
 
         public static void OnGUI() {
             if (!showWindow) return;
 
             scale = 1.3f * (Screen.height / 1080f);
-            if (skin == null) BuildSkin();
-            GUI.skin = skin;
+            if (SettingsGUISkin.skin == null) SettingsGUISkin.BuildSkin();
+            GUI.skin = SettingsGUISkin.skin;
 
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float screenWidth = Screen.width / scale;
@@ -64,60 +77,20 @@ namespace CheeseTools.src {
             float windowHeight = screenHeight / 1.5f;
             float windowWidth = windowHeight * WindowRatio;
             windowRect = new Rect(screenWidth / 2f - windowWidth / 2f, screenHeight / 2f - windowHeight / 2f, windowWidth, windowHeight);
-            windowRect = GUI.Window(0, windowRect, DrawWindow, "");
-        }
+            windowRect = GUI.Window(1000, windowRect, SettingsWindow, "");
 
-        private static Texture2D Solid(Color color) {
-            Texture2D texture = new(1, 1);
-            texture.SetPixel(0, 0, color);
-            texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
-            return texture;
-        }
-
-        private static void BuildSkin() {
-            skin = Object.Instantiate(GUI.skin);
-            skin.hideFlags = HideFlags.HideAndDontSave;
-
-            GUIStyle window = skin.window;
-            window.normal.background = window.onNormal.background = windowTexture;
-            window.padding = ScaledRectOffset(new(7, 7, 14, 7));
-
-            GUIStyle button = skin.button;
-            button.normal.background = accentTexture;
-            button.hover.background = accentHoverTexture;
-            button.active.background = accentActiveTexture;
-            button.onNormal.background = accentActiveTexture;
-            button.onHover.background = accentHoverTexture;
-            button.onActive.background = accentActiveTexture;
-            button.stretchWidth = false;
-            button.wordWrap = false;
-            button.fontSize = FontSize;
-            
-            GUIStyle toggle = skin.toggle;
-            toggle.normal.background = toggle.onNormal.background = null;
-            toggle.hover.background = toggle.onHover.background = null;
-            toggle.active.background = toggle.onActive.background = null;
-            toggle.padding = new RectOffset(22, 0, 0, 0);
-            toggle.stretchWidth = false;
-            toggle.wordWrap = false;
-            toggle.fontSize = FontSize;
-
-            GUIStyle label = skin.label;
-            label.stretchWidth = false;
-            label.wordWrap = false;
-            label.fontSize = FontSize;
-            label.richText = true;
+            if (popupSelectorData != null) {
+                GUI.Window(1001, popupSelectorData.windowRect, PopupSelectorWindow, "", SettingsGUISkin.popupSelectorWindowStyle);
+                GUI.BringWindowToFront(1001);
+            }
         }
 
         private static void DrawTopbar() {
             if (Event.current.type == EventType.Repaint) {
-                Texture2D topbarTexture = Solid(new Color(0.16f, 0.29f, 0.48f, 1.00f));
+                Texture2D topbarTexture = SettingsGUISkin.Solid(new Color(0.16f, 0.29f, 0.48f, 1.00f));
                 Rect topbar = new Rect(0, 0, windowRect.width, 16 * scale);
-                GUI.DrawTexture(topbar, accentActiveTexture);
-                GUIStyle style = new(GUI.skin.label);
-                style.alignment = TextAnchor.MiddleCenter;
-                GUI.Label(new Rect(0, 0, topbar.width, topbar.height), $"CheeseTools v{CheeseTools.Version}", style);
+                GUI.DrawTexture(topbar, SettingsGUISkin.accentActiveTexture);
+                GUI.Label(new Rect(0, 0, topbar.width, topbar.height), $"CheeseTools v{CheeseTools.Version}");
             }
         }
 
@@ -127,14 +100,14 @@ namespace CheeseTools.src {
                 Rect rect = GUILayoutUtility.GetLastRect();
                 float size = 18f;
                 Rect box = new(rect.x, rect.y + (rect.height - size) / 2f, size, size);
-                GUI.DrawTexture(box, frameTexture);
+                GUI.DrawTexture(box, SettingsGUISkin.frameTexture);
                 Rect inner = new(box.x + 3f, box.y + 3f, size - 6f, size - 6f);
-                GUI.DrawTexture(inner, value ? accentActiveTexture : frameTexture);
+                GUI.DrawTexture(inner, value ? SettingsGUISkin.accentActiveTexture : SettingsGUISkin.frameTexture);
             }
             return value;
         }
 
-        private static void DrawWindow(int windowId) {
+        private static void SettingsWindow(int windowId) {
             GUI.changed = false;
 
             DrawTopbar();
@@ -177,12 +150,15 @@ namespace CheeseTools.src {
             Settings.data.showSectors = Toggle(Settings.data.showSectors, "Show Sectors");
         }
 
+        private static int test;
         private static void KeybindsTab() {
-            MakeKeybind("Toggle Spacesuit Keybind: ", Settings.data.toggleSpacesuitKeybind);
-            MakeKeybind("Fast Load New Expedition", Settings.data.fastLoadNewExpeditionKeybind);
-            MakeKeybind("Teleport Ship To Player Keybind: ", Settings.data.teleportShipToPlayerKeybind);
-            MakeKeybind("Toggle Speedup", Settings.data.toggleSpeedupKeybind);
-            MakeKeybind("Enter/Exit Dreamworld", Settings.data.enterExitDreamworldKeybind);
+            DrawKeybind("Toggle Spacesuit Keybind: ", Settings.data.toggleSpacesuitKeybind);
+            DrawKeybind("Fast Load New Expedition: ", Settings.data.fastLoadNewExpeditionKeybind);
+            DrawKeybind("Teleport Ship To Player Keybind: ", Settings.data.teleportShipToPlayerKeybind);
+            DrawKeybind("Toggle Speedup: ", Settings.data.toggleSpeedupKeybind);
+            DrawKeybind("Enter/Exit Dreamworld: ", Settings.data.enterExitDreamworldKeybind);
+            Settings.data.dreamCampfireType = (DreamWorldUtil.DreamCampfireType) DrawPopupSelector("Dreamworld Campfire: ", (int)Settings.data.dreamCampfireType, dreamCampfireNames);
+            test = DrawPopupSelector("Tab Names: ", test, tabNames);
         }
 
         private static void PracticeStatesTab() {
@@ -191,7 +167,7 @@ namespace CheeseTools.src {
         private static void CustomPracticeStatesTab() {
         }
 
-        private static void MakeKeybind(string label, Keybind keybind) {
+        private static void DrawKeybind(string label, Keybind keybind) {
             GUILayout.BeginHorizontal();
             GUILayout.Label(label);
             string keybindText = keybind == KeybindsManager.rebinding ? "[...]" :
@@ -213,19 +189,76 @@ namespace CheeseTools.src {
             GUILayout.EndHorizontal();
         }
 
-        private static float Scale(float num) {
+        private static int DrawPopupSelector(string label, int selectedIndex, string[] options) {
+            string longest = "";
+            foreach (string str in options) {
+                if (str.Length > longest.Length) {
+                    longest = str;
+                }
+            }
+            longest += " ▼";
+            string buttonText = options[selectedIndex] + " ▼";
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label);
+            Rect rect = GUILayoutUtility.GetRect(new GUIContent(longest), GUI.skin.button);
+            if (GUI.Button(rect, buttonText)) {
+                if (popupSelectorData?.id == label) {
+                    popupSelectorData = null;
+                } else {
+                    Vector2 pos = GUIUtility.GUIToScreenPoint(new Vector2(Unscale(rect.x), Unscale(rect.yMax)));
+                    popupSelectorData = new();
+                    popupSelectorData.id = label;
+                    popupSelectorData.options = options;
+                    popupSelectorData.windowRect = new Rect(pos.x, pos.y, rect.width, rect.height * Mathf.Min(PopupSelectorData.VisibleOptions, options.Length));
+                    popupSelectorData.optionHeight = rect.height;
+                    popupSelectorData.createdFrameCount = Time.frameCount;
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            if (popupSelectorData != null && popupSelectorData.id == label && popupSelectorData.selectedIndex != -1) {
+                int selected = popupSelectorData.selectedIndex;
+                popupSelectorData = null;
+                return selected;
+            }
+            return selectedIndex;
+        }
+
+        private static void PopupSelectorWindow(int windowId) {
+            if (popupSelectorData == null) return;
+
+            popupSelectorData.scrollView = GUI.BeginScrollView(
+                 new Rect(0, 0, popupSelectorData.windowRect.width, popupSelectorData.windowRect.height),
+                 popupSelectorData.scrollView,
+                 new Rect(0, 0, 0, popupSelectorData.optionHeight * popupSelectorData.options.Length)
+            );
+
+            for (int i = 0; i < popupSelectorData.options.Length; i++) {
+                string option = popupSelectorData.options[i];
+                Rect rect = new(0, popupSelectorData.optionHeight * i, popupSelectorData.windowRect.width, popupSelectorData.optionHeight);
+                if (GUI.Button(rect, option, SettingsGUISkin.popupSelectorOptionStyle)) {
+                    Locator.GetMenuAudioController()?.PlayButtonFocus();
+                    popupSelectorData.selectedIndex = i;
+                }
+            }
+
+            GUI.EndScrollView(true);
+        }
+
+        public static float Scale(float num) {
             return num * scale;
         }
 
-        private static float Unscale(float num) {
+        public static float Unscale(float num) {
             return num / scale;
         }
 
-        private static Rect ScaledRect(Rect rect) {
+        public static Rect ScaledRect(Rect rect) {
             return new Rect(rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale); 
         }
 
-        private static RectOffset ScaledRectOffset(RectOffset rect) {
+        public static RectOffset ScaledRectOffset(RectOffset rect) {
             return new RectOffset(Mathf.RoundToInt(rect.left * scale), Mathf.RoundToInt(rect.right * scale), Mathf.RoundToInt(rect.top * scale), Mathf.RoundToInt(rect.bottom * scale));
         }
     }
@@ -235,7 +268,7 @@ namespace CheeseTools.src {
         [HarmonyPrefix]
         [HarmonyPatch(typeof(BaseInputManager), nameof(BaseInputManager.GetInputMode))]
         public static bool BaseInputManager_GetInputMode(ref InputMode __result) {
-            if (SettingsUI.showWindow) {
+            if (SettingsGUI.showWindow) {
                 __result = InputMode.None;
                 return false;
             }
@@ -244,7 +277,7 @@ namespace CheeseTools.src {
         [HarmonyPrefix]
         [HarmonyPatch(typeof(BaseInputManager), nameof(BaseInputManager.IsInputMode))]
         public static bool BaseInputManager_IsInputMode(ref bool __result) {
-            if (SettingsUI.showWindow) {
+            if (SettingsGUI.showWindow) {
                 __result = false;
                 return false;
             }
@@ -253,14 +286,14 @@ namespace CheeseTools.src {
         [HarmonyPostfix]
         [HarmonyPatch(typeof(EventSystem), nameof(EventSystem.RaycastAll))]
         public static void EventSystem_RaycastAll(List<RaycastResult> raycastResults) {
-            if (SettingsUI.showWindow) {
+            if (SettingsGUI.showWindow) {
                 raycastResults.Clear();
             }
         }
         [HarmonyPrefix]
         [HarmonyPatch(typeof(CursorManager), nameof(CursorManager.RefreshCursorState))]
         public static bool CursorManager_RefreshCursorState() {
-            return !SettingsUI.showWindow;
+            return !SettingsGUI.showWindow;
         }
     }
 }
