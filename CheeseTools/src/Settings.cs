@@ -26,18 +26,22 @@ namespace CheeseTools.src {
             public bool originalQuitMenuButtonPosition = false;
             public bool showSectors = false;
             public DreamWorldUtil.DreamCampfireType dreamCampfireType = DreamWorldUtil.DreamCampfireType.RiverLowlands;
+            public BonkType bonkType = BonkType.Ship;
 
             public Keybind toggleSpacesuitKeybind = new();
             public Keybind fastLoadNewExpeditionKeybind = new();
             public Keybind teleportShipToPlayerKeybind = new();
             public Keybind toggleSpeedupKeybind = new();
             public Keybind enterExitDreamworldKeybind = new();
+            public Keybind toggleBonkKeybind = new();
             public Keybind giveWarpCoreKeybind = new();
             public Keybind giveDreamLanternKeybind = new();
-            public Keybind toggleBonkKeybind = new();
         }
 
         public static Data data;
+
+        public enum BonkType {Ship, Shuttle, HEL, Stranger, Cave}
+        public static string[] bonkNames = {"Ship", "Shuttle", "HEL", "Stranger", "0g Cave"};
 
         private const string FileName = "cheesetools-settings.json";
         // TODO: dont forget to set AutosaveInterval to 60f
@@ -62,6 +66,9 @@ namespace CheeseTools.src {
             data.teleportShipToPlayerKeybind.SetDefaultKeys(Key.Slash, Key.Y);
             data.toggleSpeedupKeybind.SetDefaultKeys(Key.Slash, Key.U);
             data.enterExitDreamworldKeybind.SetDefaultKeys(Key.Slash, Key.I);
+            data.toggleBonkKeybind.SetDefaultKeys(Key.Slash, Key.P);
+            data.giveWarpCoreKeybind.SetDefaultKeys(Key.I, Key.Digit1);
+            data.giveDreamLanternKeybind.SetDefaultKeys(Key.I, Key.Digit2);
         }
 
         public static void OnApplicationQuit() {
@@ -75,10 +82,10 @@ namespace CheeseTools.src {
            }
 
             UpdateWatermark();
-            CheckInput();
 
             if (Locator.GetPlayerBody() == null) return;
 
+            CheckInput();
             UpdateInfiniteResources();
             UpdateLoopTimeText();
 
@@ -134,24 +141,74 @@ namespace CheeseTools.src {
             if (data.toggleSpeedupKeybind.WasPressedThisFrame()) {
                 GeneralUtil.ToggleSpeedup();
             }
-            // if (data.enterExitDreamworldKeybind.WasPressedThisFrame()) {
-            //     if (Locator.GetDreamWorldController()._insideDream) {
-            //         DreamWorldUtil.EnterDreamWorld();
-            //     } else {
-            //         DreamWorldUtil.ExitDreamWorld();
-            //     }
-            // }
+            if (data.toggleBonkKeybind.WasPressedThisFrame() && LoadManager.GetCurrentScene() == OWScene.SolarSystem) {
+                if (data.bonkType == BonkType.Ship) {
+                    if (GeneralUtil.ToggleBonk("Ship Bonk: Enabled", GameObject.Find("ShipGravityEntryTrigger").GetComponent<EntrywayTrigger>(), GameObject.Find("ShipGeneralEntryTrigger").GetComponent<EntrywayTrigger>())) {
+                        PlayerState._isAttached = true;
+                        HatchController hatchController = GameObject.FindObjectOfType<HatchController>();
+                        hatchController.OpenHatch();
+                        ShipTractorBeamSwitch tractorBeam = GameObject.FindObjectOfType<ShipTractorBeamSwitch>();
+                        tractorBeam.DeactivateTractorBeam();
+                    } else {
+                        PlayerState._isAttached = false;
+                        HatchController hatchController = GameObject.FindObjectOfType<HatchController>();
+                        hatchController.OpenHatch();
+                        ShipTractorBeamSwitch tractorBeam = GameObject.FindObjectOfType<ShipTractorBeamSwitch>();
+                        tractorBeam.ActivateTractorBeam();
+                    }
+                }
+                else if (data.bonkType == BonkType.Shuttle) {
+                    GeneralUtil.ToggleBonk("Shuttle Bonk: Enabled", GameObject.Find("ShuttleVolume/EntrywayTrigger").GetComponent<EntrywayTrigger>());
+                }
+                else if (data.bonkType == BonkType.HEL) {
+                    GeneralUtil.ToggleBonk("HEL Bonk: Enabled", GameObject.Find("EntrywayTrigger_TLE_1").GetComponent<EntrywayTrigger>());
+                }
+                else if (data.bonkType == BonkType.Stranger && EntitlementsManager.IsDlcOwned() == EntitlementsManager.AsyncOwnershipStatus.Owned) {
+                    OWTriggerVolume volume = GameObject.Find("RingInteriorSectorTriggerVolume").GetComponent<OWTriggerVolume>();
+                    string screenPromptText = "Stranger Bonk: Enabled";
+                    ScreenPrompt screenPrompt = GeneralUtil.GetScreenPrompt(screenPromptText, PromptPosition.LowerLeft);
+                    if (screenPrompt == null) {
+                        GeneralUtil.AddScreenPrompt(screenPromptText, PromptPosition.LowerLeft);
+                        volume.AddObjectToVolume(Locator.GetPlayerDetector());
+                        volume.AddObjectToVolume(Locator.GetPlayerCameraDetector());
+                    }
+                    else {
+                        GeneralUtil.RemoveScreenPrompt(screenPromptText, PromptPosition.LowerLeft);
+                        volume.RemoveObjectFromVolume(Locator.GetPlayerDetector());
+                        volume.RemoveObjectFromVolume(Locator.GetPlayerCameraDetector());
+                    }
+                }
+                else if (data.bonkType == BonkType.Cave) {
+                    GeneralUtil.ToggleBonk("0g Cave Bonk: Enabled", GameObject.Find("EntryWayTrigger_ZeroGCave").GetComponent<EntrywayTrigger>());
+                }
+            }
+            if (data.giveWarpCoreKeybind.WasPressedThisFrame()) {
+                ItemsUtil.PickUpItem(ItemsUtil.GetWarpCore());
+            }
+
+            if (EntitlementsManager.IsDlcOwned() != EntitlementsManager.AsyncOwnershipStatus.Owned) return;
+
+            if (data.enterExitDreamworldKeybind.WasPressedThisFrame() && Locator.GetDreamWorldController() != null) {
+                if (!Locator.GetDreamWorldController()._insideDream) {
+                    DreamWorldUtil.EnterDreamWorld();
+                } else {
+                    DreamWorldUtil.ExitDreamWorld();
+                }
+            }
+            if (data.giveDreamLanternKeybind.WasPressedThisFrame()) {
+                ItemsUtil.PickUpItem(ItemsUtil.GetDreamLantern());
+            }
         }
 
         public static void OnEnterSector(Sector sector) {
             if (data.showSectors) {
-                GeneralUtil.AddScreenText(sector.gameObject.name, PromptPosition.BottomCenter);
+                GeneralUtil.AddScreenPrompt(sector.gameObject.name, PromptPosition.BottomCenter);
             }
         }
 
         public static void OnExitSector(Sector sector) {
             if (data.showSectors) {
-                GeneralUtil.RemoveScreenText(sector.gameObject.name, PromptPosition.BottomCenter);
+                GeneralUtil.RemoveScreenPrompt(sector.gameObject.name, PromptPosition.BottomCenter);
             }
         }
 
@@ -240,12 +297,12 @@ namespace CheeseTools.src {
         private static void UpdateSectorText() {
             if (data.showSectors) {
                 foreach (Sector sector in Locator.GetPlayerSectorDetector()._sectorList) {
-                    GeneralUtil.AddScreenText(sector.gameObject.name, PromptPosition.BottomCenter);
+                    GeneralUtil.AddScreenPrompt(sector.gameObject.name, PromptPosition.BottomCenter);
                 }
             }
             else {
                 foreach (Sector sector in Locator.GetPlayerSectorDetector()._sectorList) {
-                    GeneralUtil.RemoveScreenText(sector.gameObject.name, PromptPosition.BottomCenter);
+                    GeneralUtil.RemoveScreenPrompt(sector.gameObject.name, PromptPosition.BottomCenter);
                 }
             }
         }

@@ -1,9 +1,34 @@
 ﻿using System;
+using System.Reflection;
 using UnityEngine;
 
-namespace CheeseTools.src {
+namespace CheeseTools.src.Utils {
     public static class GeneralUtil {
         private const float SpeedupTimeScale = 51f;
+
+        public static void ForceExit(EntrywayTrigger trigger, GameObject obj) {
+            var field = trigger.GetType().GetField("OnExit", BindingFlags.Instance | BindingFlags.NonPublic);
+            var del = (MulticastDelegate)field.GetValue(trigger);
+            ((EntrywayTrigger.EntrywayEvent)del).Invoke(obj); 
+        }
+
+        public static bool ToggleBonk(string screenPromptText, params EntrywayTrigger[] triggers) {
+            ScreenPrompt screenPrompt = GetScreenPrompt(screenPromptText, PromptPosition.LowerLeft);
+            if (screenPrompt == null) {
+                AddScreenPrompt(screenPromptText, PromptPosition.LowerLeft);
+                foreach (EntrywayTrigger trigger in triggers) {
+                    trigger.ForceEntry(Locator.GetPlayerDetector());
+                    trigger.ForceEntry(Locator.GetPlayerCameraDetector());
+                }
+                return true;
+            }
+            RemoveScreenPrompt(screenPromptText, PromptPosition.LowerLeft);
+            foreach (EntrywayTrigger trigger in triggers) {
+                ForceExit(trigger, Locator.GetPlayerDetector());
+                ForceExit(trigger, Locator.GetPlayerCameraDetector());
+            }
+            return false;
+        }
 
         public static void ToggleSpeedup() {
             OWTime.SetTimeScale(OWTime.GetTimeScale() != SpeedupTimeScale ? SpeedupTimeScale : 1f);
@@ -32,13 +57,13 @@ namespace CheeseTools.src {
             return null;
         }
 
-        public static void AddScreenText(string text, PromptPosition position) {
+        public static void AddScreenPrompt(string text, PromptPosition position) {
             if (GetScreenPrompt(text, position) == null) {
                 Locator.GetPromptManager().AddScreenPrompt(new ScreenPrompt(text), position, true);
             }
         }
 
-        public static void RemoveScreenText(string text, PromptPosition position) {
+        public static void RemoveScreenPrompt(string text, PromptPosition position) {
             ScreenPrompt prompt = GetScreenPrompt(text, position);
             if (prompt != null) {
                 Locator.GetPromptManager().RemoveScreenPrompt(prompt);

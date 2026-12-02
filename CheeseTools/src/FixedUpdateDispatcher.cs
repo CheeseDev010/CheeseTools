@@ -10,13 +10,11 @@ namespace CheeseTools.src {
 
         private static List<ScheduledAction> _actions = new List<ScheduledAction>();
 
-        public static void FireAfterFixedUpdate(Action action) {
-            _actions.Add(new ScheduledAction(action, 1));
-        }
-
         public static void FireAfterNFixedUpdates(Action action, int n) {
             _actions.Add(new ScheduledAction(action, n));
         }
+
+        public static void FireAfterFixedUpdate(Action action) => FireAfterNFixedUpdates(action, 1);
 
         public static void FixedUpdate() {
             for (int i = _actions.Count - 1; i >= 0; i--) {

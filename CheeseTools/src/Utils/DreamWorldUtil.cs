@@ -2,28 +2,8 @@ using UnityEngine;
 
 namespace CheeseTools.src.Utils {
     public static class DreamWorldUtil {
-        public enum DreamCampfireType {
-            RiverLowlands,
-            CinderIsles,
-            HiddenGorge,
-            Reservoir,
-            test0,
-            test1,
-            test2,
-            test3,
-            test4,
-            test5,
-            test6,
-            test7,
-            test8,
-            test9,
-            testA,
-            testB,
-            testC,
-            testD,
-            testE,
-            testF,
-        }
+        public enum DreamCampfireType {RiverLowlands, CinderIsles, HiddenGorge, Reservoir}
+        public static string[] dreamCampfireNames = {"River Lowlands", "Cinder Isles", "Hidden Gorge", "Reservoir"};
 
         public static DreamCampfire GetDreamCampfire(DreamCampfireType dreamCampfire) {
             switch (dreamCampfire) {
@@ -39,7 +19,7 @@ namespace CheeseTools.src.Utils {
             return null;
         }
 
-        // public static void EnterDreamWorld() => EnterDreamWorld(GetSettingsCampfireType());
+        public static void EnterDreamWorld() => EnterDreamWorld(Settings.data.dreamCampfireType);
 
         public static void EnterDreamWorld(DreamCampfireType dreamCampfireType) {
             DreamCampfire dreamCampfire = GetDreamCampfire(dreamCampfireType);

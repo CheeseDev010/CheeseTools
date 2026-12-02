@@ -36,6 +36,10 @@ namespace CheeseTools.src {
             SettingsGUI.Update();
         }
 
+        public void FixedUpdate() {
+            FixedUpdateDispatcher.FixedUpdate();
+        }
+
         public void OnGUI() {
             SettingsGUI.OnGUI();
         }

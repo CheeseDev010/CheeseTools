@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 namespace CheeseTools.src {
     public static class SettingsGUI {
         private class PopupSelectorData {
-            public const float VisibleOptions = 8;
+            public const float VisibleOptions = 10;
             public string id;
             public string[] options;
             public Rect windowRect;
@@ -30,9 +30,8 @@ namespace CheeseTools.src {
         private const float UIScale = 1.4f;
         private const float WindowRatio = 4f / 3f;
 
-        // TODO: Add tab enums
+        private enum Tab {General, Keybinds, PracticeStates, CustomPracticeStates, Info}
         private static string[] tabNames = {"General", "Keybinds", "Practice States", "Custom Practice States", "Info"};
-        private static string[] dreamCampfireNames = {"River Lowlands", "Cinder Isles", "Hidden Gorge", "Reservoir", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9"};
 
         private static Rect windowRect;
         private static float scale;
@@ -40,6 +39,7 @@ namespace CheeseTools.src {
         private static PopupSelectorData popupSelectorData;
 
         public static void Update() {
+            // TODO: Escape close settings
             if (KeyInput.WasPressedThisFrame(Key.Backquote)) {
                 showWindow = !showWindow;
                 Locator.GetMenuAudioController().PlayChangeTab();
@@ -85,45 +85,23 @@ namespace CheeseTools.src {
             }
         }
 
-        private static void DrawTopbar() {
-            if (Event.current.type == EventType.Repaint) {
-                Texture2D topbarTexture = SettingsGUISkin.Solid(new Color(0.16f, 0.29f, 0.48f, 1.00f));
-                Rect topbar = new Rect(0, 0, windowRect.width, 16 * scale);
-                GUI.DrawTexture(topbar, SettingsGUISkin.accentActiveTexture);
-                GUI.Label(new Rect(0, 0, topbar.width, topbar.height), $"CheeseTools v{CheeseTools.Version}");
-            }
-        }
-
-        private static bool Toggle(bool value, string label) {
-            value = GUILayout.Toggle(value, label);
-            if (Event.current.type == EventType.Repaint) {
-                Rect rect = GUILayoutUtility.GetLastRect();
-                float size = 18f;
-                Rect box = new(rect.x, rect.y + (rect.height - size) / 2f, size, size);
-                GUI.DrawTexture(box, SettingsGUISkin.frameTexture);
-                Rect inner = new(box.x + 3f, box.y + 3f, size - 6f, size - 6f);
-                GUI.DrawTexture(inner, value ? SettingsGUISkin.accentActiveTexture : SettingsGUISkin.frameTexture);
-            }
-            return value;
-        }
-
         private static void SettingsWindow(int windowId) {
             GUI.changed = false;
 
             DrawTopbar();
             GUILayout.Space(10);
             selectedTab = GUILayout.Toolbar(selectedTab, tabNames, GUI.skin.button, GUI.ToolbarButtonSize.FitToContents, GUILayout.ExpandWidth(false));
-            switch(selectedTab) {
-                case 0:
+            switch((Tab)selectedTab) {
+                case Tab.General:
                     GeneralTab();
                     break;
-                case 1:
+                case Tab.Keybinds:
                     KeybindsTab();
                     break;
-                case 2:
+                case Tab.PracticeStates:
                     PracticeStatesTab();
                     break;
-                case 3:
+                case Tab.CustomPracticeStates:
                     CustomPracticeStatesTab();
                     break;
             }
@@ -135,36 +113,69 @@ namespace CheeseTools.src {
         }
 
         private static void GeneralTab() {
-            Settings.data.watermark = Toggle(Settings.data.watermark, "Watermark");
-            Settings.data.infiniteFuel = Toggle(Settings.data.infiniteFuel, "Infinite Fuel");
-            Settings.data.infiniteOxygen = Toggle(Settings.data.infiniteOxygen, "Infinite Oxygen");
-            Settings.data.playerInvincibility = Toggle(Settings.data.playerInvincibility, "Player Invincibility");
-            Settings.data.shipInvincibility = Toggle(Settings.data.shipInvincibility, "Ship Invincibility");
-            Settings.data.showLoopTime = Toggle(Settings.data.showLoopTime, "Show Loop Time");
-            Settings.data.freezeSupernova = Toggle(Settings.data.freezeSupernova, "Freeze Supernova");
-            Settings.data.createLaunchCodesSave = Toggle(Settings.data.createLaunchCodesSave, "Create Launch Codes Save !RESETS SAVEFILE!");
-            Settings.data.noAltTabPause = Toggle(Settings.data.noAltTabPause, "No Alt Tab Pause");
-            Settings.data.markStranger = Toggle(Settings.data.markStranger, "Mark Stranger");
-            Settings.data.learnQuantumFrequency = Toggle(Settings.data.learnQuantumFrequency, "Learn Quantum Frequency");
-            Settings.data.originalQuitMenuButtonPosition = Toggle(Settings.data.originalQuitMenuButtonPosition, "Original Quit Menu Button Position");
-            Settings.data.showSectors = Toggle(Settings.data.showSectors, "Show Sectors");
+            Settings.data.watermark = DrawToggle(Settings.data.watermark, "Watermark");
+            Settings.data.infiniteFuel = DrawToggle(Settings.data.infiniteFuel, "Infinite Fuel");
+            Settings.data.infiniteOxygen = DrawToggle(Settings.data.infiniteOxygen, "Infinite Oxygen");
+            Settings.data.playerInvincibility = DrawToggle(Settings.data.playerInvincibility, "Player Invincibility");
+            Settings.data.shipInvincibility = DrawToggle(Settings.data.shipInvincibility, "Ship Invincibility");
+            Settings.data.showLoopTime = DrawToggle(Settings.data.showLoopTime, "Show Loop Time");
+            Settings.data.freezeSupernova = DrawToggle(Settings.data.freezeSupernova, "Freeze Supernova");
+            Settings.data.createLaunchCodesSave = DrawToggle(Settings.data.createLaunchCodesSave, "Create Launch Codes Save !RESETS SAVEFILE!");
+            Settings.data.noAltTabPause = DrawToggle(Settings.data.noAltTabPause, "No Alt Tab Pause");
+            Settings.data.markStranger = DrawToggle(Settings.data.markStranger, "Mark Stranger");
+            Settings.data.learnQuantumFrequency = DrawToggle(Settings.data.learnQuantumFrequency, "Learn Quantum Frequency");
+            Settings.data.originalQuitMenuButtonPosition = DrawToggle(Settings.data.originalQuitMenuButtonPosition, "Original Quit Menu Button Position");
+            Settings.data.showSectors = DrawToggle(Settings.data.showSectors, "Show Sectors");
         }
 
-        private static int test;
         private static void KeybindsTab() {
             DrawKeybind("Toggle Spacesuit Keybind: ", Settings.data.toggleSpacesuitKeybind);
             DrawKeybind("Fast Load New Expedition: ", Settings.data.fastLoadNewExpeditionKeybind);
             DrawKeybind("Teleport Ship To Player Keybind: ", Settings.data.teleportShipToPlayerKeybind);
             DrawKeybind("Toggle Speedup: ", Settings.data.toggleSpeedupKeybind);
+
+            GUILayout.BeginHorizontal();
             DrawKeybind("Enter/Exit Dreamworld: ", Settings.data.enterExitDreamworldKeybind);
-            Settings.data.dreamCampfireType = (DreamWorldUtil.DreamCampfireType) DrawPopupSelector("Dreamworld Campfire: ", (int)Settings.data.dreamCampfireType, dreamCampfireNames);
-            test = DrawPopupSelector("Tab Names: ", test, tabNames);
+            Settings.data.dreamCampfireType = (DreamWorldUtil.DreamCampfireType) DrawPopupSelector("#Dreamworld Campfire", (int)Settings.data.dreamCampfireType, DreamWorldUtil.dreamCampfireNames);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            DrawKeybind("Toggle bonk: ", Settings.data.toggleBonkKeybind);
+            Settings.data.bonkType = (Settings.BonkType) DrawPopupSelector("#Bonk Type", (int)Settings.data.bonkType, Settings.bonkNames);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            
+            DrawKeybind("Give Warp Core: ", Settings.data.giveWarpCoreKeybind);
+            DrawKeybind("Give Dream Lantern: ", Settings.data.giveDreamLanternKeybind);
         }
 
         private static void PracticeStatesTab() {
         }
 
         private static void CustomPracticeStatesTab() {
+        }
+
+        private static void DrawTopbar() {
+            if (Event.current.type == EventType.Repaint) {
+                Texture2D topbarTexture = SettingsGUISkin.Solid(new Color(0.16f, 0.29f, 0.48f, 1.00f));
+                Rect topbar = new Rect(0, 0, windowRect.width, 16 * scale);
+                GUI.DrawTexture(topbar, SettingsGUISkin.accentActiveTexture);
+                GUI.Label(new Rect(0, 0, topbar.width, topbar.height), $"CheeseTools v{CheeseTools.Version}");
+            }
+        }
+
+        private static bool DrawToggle(bool value, string label) {
+            value = GUILayout.Toggle(value, label);
+            if (Event.current.type == EventType.Repaint) {
+                Rect rect = GUILayoutUtility.GetLastRect();
+                float size = 18f;
+                Rect box = new(rect.x, rect.y + (rect.height - size) / 2f, size, size);
+                GUI.DrawTexture(box, SettingsGUISkin.frameTexture);
+                Rect inner = new(box.x + 3f, box.y + 3f, size - 6f, size - 6f);
+                GUI.DrawTexture(inner, value ? SettingsGUISkin.accentActiveTexture : SettingsGUISkin.frameTexture);
+            }
+            return value;
         }
 
         private static void DrawKeybind(string label, Keybind keybind) {
@@ -200,7 +211,11 @@ namespace CheeseTools.src {
             string buttonText = options[selectedIndex] + " ▼";
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label(label);
+
+            int index = label.IndexOf('#');
+            string displayName = index >= 0 ? label.Substring(0, index) : label;
+            GUILayout.Label(displayName);
+
             Rect rect = GUILayoutUtility.GetRect(new GUIContent(longest), GUI.skin.button);
             if (GUI.Button(rect, buttonText)) {
                 if (popupSelectorData?.id == label) {
