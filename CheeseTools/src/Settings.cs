@@ -82,10 +82,10 @@ namespace CheeseTools.src {
            }
 
             UpdateWatermark();
+            CheckInput();
 
             if (Locator.GetPlayerBody() == null) return;
 
-            CheckInput();
             UpdateInfiniteResources();
             UpdateLoopTimeText();
 
@@ -122,15 +122,18 @@ namespace CheeseTools.src {
         }
 
         public static void CheckInput() {
-            if (data.toggleSpacesuitKeybind.WasPressedThisFrame()) {
-                PlayerUtil.ToggleSpacesuit(false);
-            }
             if (data.loadExpeditionWithLaunchCodesKeybind.WasPressedThisFrame()) {
                 PlayerData.LearnLaunchCodes();
                 if (PlayerData._currentGameSave.loopCount < 3) {
                     PlayerData.SaveLoopCount(3);
                 }
                 SceneLoadUtil.LoadSolarSystemScene(null, false);
+            }
+
+            if (Locator.GetPlayerBody() == null) return;
+
+            if (data.toggleSpacesuitKeybind.WasPressedThisFrame()) {
+                PlayerUtil.ToggleSpacesuit(false);
             }
             if (data.teleportShipToPlayerKeybind.WasPressedThisFrame()) {
                 TeleportationUtil.TeleportShipToPlayer();
@@ -335,6 +338,12 @@ namespace CheeseTools.src {
             if (Settings.data.originalQuitMenuButtonPosition) {
                 GameObject.Find("Button-ExitToCheeseToolsMenu")?.transform?.SetSiblingIndex(4);
             }
+        }
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(JetpackThrusterController), nameof(JetpackThrusterController.OnRemoveSuit))]
+        public static void JetpackThrusterController_OnRemoveSuit(JetpackThrusterController __instance) {
+            __instance._isRollPressed = false;
+            __instance._isRollMode = false;
         }
     }
 }
