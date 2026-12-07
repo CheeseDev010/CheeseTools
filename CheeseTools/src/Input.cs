@@ -134,7 +134,7 @@ namespace CheeseTools.src {
 
         private static void UpdateRebinding() {
             if (rebinding == null) return;
-            
+
             if (!SettingsGUI.showSettingsWindow || SettingsGUI.selectedTab != 1 || KeyInput.WasPressedThisFrame(Key.Escape)) {
                 rebinding = null;
                 return;
@@ -172,4 +172,3 @@ namespace CheeseTools.src {
         }
     }
 }
-

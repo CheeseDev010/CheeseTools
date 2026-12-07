@@ -18,4 +18,3 @@ namespace CheeseTools.src.Utils {
         }
     }
 }
-

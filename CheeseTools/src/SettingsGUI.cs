@@ -149,7 +149,7 @@ namespace CheeseTools.src {
             Settings.data.bonkType = (Settings.BonkType) DrawPopupSelector("#Bonk Type", (int)Settings.data.bonkType, Settings.bonkNames);
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
-            
+
             DrawKeybind("Give Warp Core: ", Settings.data.giveWarpCoreKeybind);
             DrawKeybind("Give Dream Lantern: ", Settings.data.giveDreamLanternKeybind);
         }
@@ -274,7 +274,7 @@ namespace CheeseTools.src {
         }
 
         public static Rect ScaledRect(Rect rect) {
-            return new Rect(rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale); 
+            return new Rect(rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale);
         }
 
         public static RectOffset ScaledRectOffset(RectOffset rect) {
@@ -316,4 +316,3 @@ namespace CheeseTools.src {
         }
     }
 }
-

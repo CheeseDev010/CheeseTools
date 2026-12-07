@@ -31,7 +31,7 @@ namespace CheeseTools.src {
             button.stretchWidth = false;
             button.wordWrap = false;
             button.fontSize = SettingsGUI.FontSize;
-            
+
             GUIStyle toggle = skin.toggle;
             toggle.normal.background = toggle.onNormal.background = null;
             toggle.hover.background = toggle.onHover.background = null;

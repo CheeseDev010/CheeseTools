@@ -49,7 +49,5 @@ namespace CheeseTools.src {
         public void OnApplicationQuit() {
             Settings.OnApplicationQuit();
         }
-
     }
 }
-

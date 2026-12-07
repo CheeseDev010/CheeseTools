@@ -29,7 +29,7 @@ namespace CheeseTools.src.Utils {
             RelativeLocationData relativeLocation = new RelativeLocationData(new Vector3(1.7f, 1.5f, -1), new Quaternion(0, 0, 0, 0), Vector3.zero);
 
             DreamArrivalPoint arrivalPoint = Locator.GetDreamArrivalPoint(dreamCampfire.GetLocation());
-            if (ItemsUtil.GetItemTool().GetHeldItemType() != ItemType.Lantern) {
+            if (ItemsUtil.ItemTool.GetHeldItemType() != ItemType.Lantern) {
                 ItemsUtil.PickUpItem(ItemsUtil.GetDreamLantern());
             }
             Locator.GetDreamWorldController().EnterDreamWorld(dreamCampfire, arrivalPoint, relativeLocation);
@@ -53,4 +53,3 @@ namespace CheeseTools.src.Utils {
         }
     }
 }
-

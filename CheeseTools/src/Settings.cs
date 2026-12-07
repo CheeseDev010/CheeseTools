@@ -78,6 +78,7 @@ namespace CheeseTools.src {
         public static void Update() {
             if (Time.unscaledTime - lastAutosaveTime > AutosaveInterval) {
                 lastAutosaveTime = Time.unscaledTime;
+                // TODO: Add a settings changed flag to avoid unnecessary saving
                 Save();
            }
 
@@ -230,7 +231,7 @@ namespace CheeseTools.src {
                     string corruptPath = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + ".corrupt.json");
                     File.Copy(path, corruptPath, true);
                     File.Delete(path);
-                    CheeseTools.Console.WriteLine("Backed up corrupt settings at: " + corruptPath, MessageType.Error); 
+                    CheeseTools.Console.WriteLine("Backed up corrupt settings at: " + corruptPath, MessageType.Error);
                 } catch (Exception ex) {
                     CheeseTools.Console.WriteLine("Failed to backup corrupt settings: " + ex.Message, MessageType.Error);
                 }
@@ -347,4 +348,3 @@ namespace CheeseTools.src {
         }
     }
 }
-

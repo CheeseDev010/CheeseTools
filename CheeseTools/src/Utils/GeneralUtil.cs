@@ -9,7 +9,7 @@ namespace CheeseTools.src.Utils {
         public static void ForceExit(EntrywayTrigger trigger, GameObject obj) {
             var field = trigger.GetType().GetField("OnExit", BindingFlags.Instance | BindingFlags.NonPublic);
             var del = (MulticastDelegate)field.GetValue(trigger);
-            ((EntrywayTrigger.EntrywayEvent)del).Invoke(obj); 
+            ((EntrywayTrigger.EntrywayEvent)del).Invoke(obj);
         }
 
         public static bool ToggleBonk(string screenPromptText, params EntrywayTrigger[] triggers) {
@@ -143,4 +143,3 @@ namespace CheeseTools.src.Utils {
         }
     }
 }
-

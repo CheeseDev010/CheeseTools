@@ -3,16 +3,20 @@ using OWML.Common;
 
 namespace CheeseTools.src.Utils {
     public static class ItemsUtil {
-        public static ItemTool GetItemTool() {
-            return Locator.GetToolModeSwapper().GetItemCarryTool();
-        }
+        public static ItemTool ItemTool => Locator.GetToolModeSwapper()?.GetItemCarryTool();
 
         public static void PickUpItem(OWItem item) {
             if (item == null || item.gameObject == null) {
                 CheeseTools.Console.WriteLine("Item is null", MessageType.Error);
                 return;
             }
-            GetItemTool().PickUpItemInstantly(item);
+            OWItem heldItem = ItemTool.GetHeldItem();
+            if (heldItem != null) {
+                if (heldItem.GetItemType() == item.GetItemType()) return;
+                AstroObject timber = Locator.GetAstroObject(AstroObject.Name.TimberHearth);
+                ItemTool.DropItemInstantly(timber.GetRootSector(), timber.transform);
+            }
+            ItemTool.PickUpItemInstantly(item);
         }
 
         public static DreamLanternItem GetDreamLantern() {
@@ -34,4 +38,3 @@ namespace CheeseTools.src.Utils {
         }
     }
 }
-

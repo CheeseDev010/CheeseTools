@@ -1,6 +1,4 @@
 v2.0.0:
-  - Fix spacesuit zero gravity player roll bug
-  - Make PickupItem drop the current item if the player is holding one
   - Practice States
     - Add sand column to atp interior practice state
     - Overhaul village practice state
@@ -12,4 +10,3 @@ v2.0.0:
   - Add disable fog setting
   - Add disable anglerfish and inhabitants AI setting
   - Make info tab and new readme
-
