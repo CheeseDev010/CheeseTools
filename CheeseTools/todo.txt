@@ -1,9 +1,9 @@
 v2.0.0:
-  - Make "New Launch Codes Expedition" option in main menu
-  - Disable KillPlayer method when player invincibility is enabled
   - Fix spacesuit zero gravity player roll bug
+  - Make PickupItem drop the current item if the player is holding one
   - Practice States
     - Add sand column to atp interior practice state
+    - Overhaul village practice state
   - Custom Practice States
     - Share Codes
     - Groups

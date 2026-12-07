@@ -8,6 +8,7 @@ using Newtonsoft.Json;
 using System.Reflection;
 using UnityEngine.InputSystem;
 using CheeseTools.src.Utils;
+using UnityEngine.UI;
 
 namespace CheeseTools.src {
     public static class Settings {
@@ -19,7 +20,6 @@ namespace CheeseTools.src {
             public bool shipInvincibility = false;
             public bool showLoopTime = false;
             public bool freezeSupernova = false;
-            public bool createLaunchCodesSave = false;
             public bool noAltTabPause = false;
             public bool markStranger = false;
             public bool learnQuantumFrequency = false;
@@ -29,7 +29,7 @@ namespace CheeseTools.src {
             public BonkType bonkType = BonkType.Ship;
 
             public Keybind toggleSpacesuitKeybind = new();
-            public Keybind fastLoadNewExpeditionKeybind = new();
+            public Keybind loadExpeditionWithLaunchCodesKeybind = new();
             public Keybind teleportShipToPlayerKeybind = new();
             public Keybind toggleSpeedupKeybind = new();
             public Keybind enterExitDreamworldKeybind = new();
@@ -62,7 +62,7 @@ namespace CheeseTools.src {
             Load();
 
             data.toggleSpacesuitKeybind.SetDefaultKeys(Key.Slash, Key.R);
-            data.fastLoadNewExpeditionKeybind.SetDefaultKeys(Key.Slash, Key.T);
+            data.loadExpeditionWithLaunchCodesKeybind.SetDefaultKeys(Key.Slash, Key.T);
             data.teleportShipToPlayerKeybind.SetDefaultKeys(Key.Slash, Key.Y);
             data.toggleSpeedupKeybind.SetDefaultKeys(Key.Slash, Key.U);
             data.enterExitDreamworldKeybind.SetDefaultKeys(Key.Slash, Key.I);
@@ -103,13 +103,6 @@ namespace CheeseTools.src {
                     PlayerData.LearnFrequency(SignalFrequency.Quantum);
                 }
             }
-            if (newScene == OWScene.TitleScreen) {
-                if (data.createLaunchCodesSave && (previousScene == OWScene.SolarSystem || previousScene == OWScene.EyeOfTheUniverse)) {
-                    PlayerData.ResetGame();
-                    PlayerData.LearnLaunchCodes();
-                    PlayerData.SaveLoopCount(3);
-                }
-            }
 
             if (Locator.GetPlayerBody() == null) return;
             UpdateInvincibility();
@@ -132,7 +125,11 @@ namespace CheeseTools.src {
             if (data.toggleSpacesuitKeybind.WasPressedThisFrame()) {
                 PlayerUtil.ToggleSpacesuit(false);
             }
-            if (data.fastLoadNewExpeditionKeybind.WasPressedThisFrame()) {
+            if (data.loadExpeditionWithLaunchCodesKeybind.WasPressedThisFrame()) {
+                PlayerData.LearnLaunchCodes();
+                if (PlayerData._currentGameSave.loopCount < 3) {
+                    PlayerData.SaveLoopCount(3);
+                }
                 SceneLoadUtil.LoadSolarSystemScene(null, false);
             }
             if (data.teleportShipToPlayerKeybind.WasPressedThisFrame()) {
@@ -321,6 +318,11 @@ namespace CheeseTools.src {
 
     [HarmonyPatch]
     public static class SettingsPatches {
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(DeathManager), nameof(DeathManager.KillPlayer))]
+        public static bool DeathManager_KillPlayer() {
+            return !Settings.data.playerInvincibility;
+        }
         [HarmonyPrefix]
         [HarmonyPatch(typeof(SunController), nameof(SunController.Update))]
         public static bool SunController_Update() {

@@ -18,10 +18,12 @@ namespace CheeseTools.src {
         }
 
         public void Start() {
-            LoadManager.OnCompleteSceneLoad += (prev, next) => ModHelper.Events.Unity.FireOnNextUpdate(() => OnCompleteSceneLoad(prev, next));
-
             KeyInput.Start();
             Settings.Start();
+
+            LoadManager.OnCompleteSceneLoad += (prev, next) => ModHelper.Events.Unity.FireOnNextUpdate(() => OnCompleteSceneLoad(prev, next));
+            OnCompleteSceneLoad(OWScene.TitleScreen, OWScene.TitleScreen);
+
             Console.WriteLine($"CheeseTools v{Version} enabled!", MessageType.Success);
         }
 

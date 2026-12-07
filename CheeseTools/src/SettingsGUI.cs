@@ -22,7 +22,7 @@ namespace CheeseTools.src {
             public int selectedIndex = -1;
         }
 
-        public static bool showWindow;
+        public static bool showSettingsWindow;
         public static bool mouseOverWindow;
         public static int selectedTab;
 
@@ -39,33 +39,38 @@ namespace CheeseTools.src {
         private static PopupSelectorData popupSelectorData;
 
         public static void Update() {
-            // TODO: Escape close settings
             if (KeyInput.WasPressedThisFrame(Key.Backquote)) {
-                showWindow = !showWindow;
-                Locator.GetMenuAudioController().PlayChangeTab();
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-                if (Locator.GetPlayerBody() != null) {
-                    if (showWindow) {
-                        wasPaused = OWTime.IsPaused();
-                        if (!wasPaused) {
-                            OWTime.Pause(OWTime.PauseType.Menu);
-                        }
-                    } else {
-                        if (!wasPaused) {
-                            OWTime.Unpause(OWTime.PauseType.Menu);
-                        }
-                    }
-                }
+                ToggleSettingsWindow();
+            }
+            if (showSettingsWindow && KeyInput.WasPressedThisFrame(Key.Escape)) {
+                CheeseTools.instance.ModHelper.Events.Unity.FireInNUpdates(() => ToggleSettingsWindow(), 2);
             }
 
-            if (popupSelectorData != null && popupSelectorData.createdFrameCount != Time.frameCount && (Mouse.current.leftButton.wasReleasedThisFrame || !showWindow)) {
+            if (popupSelectorData != null && popupSelectorData.createdFrameCount != Time.frameCount && (Mouse.current.leftButton.wasReleasedThisFrame || !showSettingsWindow)) {
                 CheeseTools.instance.ModHelper.Events.Unity.FireOnNextUpdate(() => popupSelectorData = null);
             }
         }
 
+        public static void ToggleSettingsWindow() {
+            showSettingsWindow = !showSettingsWindow;
+            Locator.GetMenuAudioController().PlayChangeTab();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            if (Locator.GetPlayerBody() == null) return;
+            if (showSettingsWindow) {
+                wasPaused = OWTime.IsPaused();
+                if (!wasPaused) {
+                    OWTime.Pause(OWTime.PauseType.Menu);
+                }
+            } else {
+                if (!wasPaused) {
+                    OWTime.Unpause(OWTime.PauseType.Menu);
+                }
+            }
+        }
+
         public static void OnGUI() {
-            if (!showWindow) return;
+            if (!showSettingsWindow) return;
 
             scale = 1.3f * (Screen.height / 1080f);
             if (SettingsGUISkin.skin == null) SettingsGUISkin.BuildSkin();
@@ -120,7 +125,6 @@ namespace CheeseTools.src {
             Settings.data.shipInvincibility = DrawToggle(Settings.data.shipInvincibility, "Ship Invincibility");
             Settings.data.showLoopTime = DrawToggle(Settings.data.showLoopTime, "Show Loop Time");
             Settings.data.freezeSupernova = DrawToggle(Settings.data.freezeSupernova, "Freeze Supernova");
-            Settings.data.createLaunchCodesSave = DrawToggle(Settings.data.createLaunchCodesSave, "Create Launch Codes Save !RESETS SAVEFILE!");
             Settings.data.noAltTabPause = DrawToggle(Settings.data.noAltTabPause, "No Alt Tab Pause");
             Settings.data.markStranger = DrawToggle(Settings.data.markStranger, "Mark Stranger");
             Settings.data.learnQuantumFrequency = DrawToggle(Settings.data.learnQuantumFrequency, "Learn Quantum Frequency");
@@ -129,9 +133,9 @@ namespace CheeseTools.src {
         }
 
         private static void KeybindsTab() {
-            DrawKeybind("Toggle Spacesuit Keybind: ", Settings.data.toggleSpacesuitKeybind);
-            DrawKeybind("Fast Load New Expedition: ", Settings.data.fastLoadNewExpeditionKeybind);
-            DrawKeybind("Teleport Ship To Player Keybind: ", Settings.data.teleportShipToPlayerKeybind);
+            DrawKeybind("Toggle Spacesuit: ", Settings.data.toggleSpacesuitKeybind);
+            DrawKeybind("Load Expedition With Launch Codes: ", Settings.data.loadExpeditionWithLaunchCodesKeybind);
+            DrawKeybind("Teleport Ship To Player: ", Settings.data.teleportShipToPlayerKeybind);
             DrawKeybind("Toggle Speedup: ", Settings.data.toggleSpeedupKeybind);
 
             GUILayout.BeginHorizontal();
@@ -283,7 +287,7 @@ namespace CheeseTools.src {
         [HarmonyPrefix]
         [HarmonyPatch(typeof(BaseInputManager), nameof(BaseInputManager.GetInputMode))]
         public static bool BaseInputManager_GetInputMode(ref InputMode __result) {
-            if (SettingsGUI.showWindow) {
+            if (SettingsGUI.showSettingsWindow) {
                 __result = InputMode.None;
                 return false;
             }
@@ -292,7 +296,7 @@ namespace CheeseTools.src {
         [HarmonyPrefix]
         [HarmonyPatch(typeof(BaseInputManager), nameof(BaseInputManager.IsInputMode))]
         public static bool BaseInputManager_IsInputMode(ref bool __result) {
-            if (SettingsGUI.showWindow) {
+            if (SettingsGUI.showSettingsWindow) {
                 __result = false;
                 return false;
             }
@@ -301,14 +305,14 @@ namespace CheeseTools.src {
         [HarmonyPostfix]
         [HarmonyPatch(typeof(EventSystem), nameof(EventSystem.RaycastAll))]
         public static void EventSystem_RaycastAll(List<RaycastResult> raycastResults) {
-            if (SettingsGUI.showWindow) {
+            if (SettingsGUI.showSettingsWindow) {
                 raycastResults.Clear();
             }
         }
         [HarmonyPrefix]
         [HarmonyPatch(typeof(CursorManager), nameof(CursorManager.RefreshCursorState))]
         public static bool CursorManager_RefreshCursorState() {
-            return !SettingsGUI.showWindow;
+            return !SettingsGUI.showSettingsWindow;
         }
     }
 }
